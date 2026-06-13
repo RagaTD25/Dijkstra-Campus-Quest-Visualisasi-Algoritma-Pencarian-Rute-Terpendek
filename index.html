@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dijkstra Campus Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- PARTICLE CANVAS -->
+<canvas id="particleCanvas"></canvas>
+
+<!-- TOAST -->
+<div id="toast">🎉 &nbsp; pesan</div>
+
+<!-- ════════ SPLASH / HOW TO PLAY ════════ -->
+<div id="splashScreen">
+  <div class="splash-logo">🎮 DIJKSTRA<br>CAMPUS QUEST</div>
+  <div class="splash-sub">— Kelompok Sawit Lovers —</div>
+  <div class="splash-group">📚 Visualisasi Algoritma Dijkstra Interaktif</div>
+
+  <div class="how-box">
+    <div class="how-title">📖 CARA BERMAIN</div>
+    <div class="how-grid">
+      <div class="how-item">🖱️ <b>Klik node</b> yang terhubung untuk membuat jalur dari KOST ke KAMPUS</div>
+      <div class="how-item">⚡ <b>DIJKSTRA</b> menampilkan rute terpendek secara otomatis</div>
+      <div class="how-item">👣 <b>STEP</b> menjalankan algoritma langkah per langkah</div>
+      <div class="how-item">🏆 Temukan rute optimal sendiri untuk <b>skor maksimal</b>!</div>
+      <div class="how-item">⏱️ Level 2 &amp; 3 punya <b>timer</b> — bergerak cepat!</div>
+      <div class="how-item">💀 Level 3 punya <b>jalan satu arah</b> — perhatikan panah!</div>
+    </div>
+  </div>
+
+  <button class="btn-play" onclick="goLevelSelect()">▶ MULAI BERMAIN</button>
+</div>
+
+<!-- ════════ LEVEL SELECT ════════ -->
+<div id="levelScreen">
+  <div class="ls-title">🎮 DIJKSTRA CAMPUS QUEST</div>
+  <div class="ls-sub">— Pilih Level —</div>
+  <div class="ls-cards">
+    <div class="lv-card" onclick="startLevel(1)">
+      <div class="lv-num">🌱</div>
+      <div class="lv-name">LEVEL 1</div>
+      <div class="lv-desc">8 node · 15 jalur<br>Tanpa timer<br>Untuk pemula</div>
+      <div class="lv-badge badge-easy">MUDAH</div>
+    </div>
+    <div class="lv-card" onclick="startLevel(2)">
+      <div class="lv-num">🔥</div>
+      <div class="lv-name">LEVEL 2</div>
+      <div class="lv-desc">11 node · 23 jalur<br>Timer 120 detik<br>Lebih menantang</div>
+      <div class="lv-badge badge-med">SEDANG</div>
+    </div>
+    <div class="lv-card" onclick="startLevel(3)">
+      <div class="lv-num">💀</div>
+      <div class="lv-name">LEVEL 3</div>
+      <div class="lv-desc">14 node · 26 jalur<br>Timer 90 detik<br>Jalan satu arah!</div>
+      <div class="lv-badge badge-hard">SULIT</div>
+    </div>
+  </div>
+  <div class="ls-hs">🏆 HIGH SCORES &nbsp;|&nbsp; <span id="lsHs">Lv1: 0 &nbsp; Lv2: 0 &nbsp; Lv3: 0</span></div>
+  <button class="btn" style="background:var(--dark3);color:var(--cream);border-color:rgba(255,255,255,.3);" onclick="showSplash()">❓ CARA BERMAIN</button>
+</div>
+
+<!-- ════════ RESULT REOPEN BAR ════════ -->
+<div id="resultBar">
+  <span class="rb-text">👀 Jalur optimal ditampilkan di peta...</span>
+  <button class="rb-btn" onclick="reopenOverlay()">📋 LIHAT HASIL</button>
+</div>
+
+<!-- ════════ MAIN GAME ════════ -->
+<div id="mainGame">
+  <div class="wrap">
+    <!-- Header -->
+    <div class="hdr">
+      <div class="hdr-box">
+        <span class="px px-tl"></span><span class="px px-tr"></span>
+        <span class="px px-bl"></span><span class="px px-br"></span>
+        <div class="hdr-title">🎮 DIJKSTRA CAMPUS QUEST</div>
+        <div class="hdr-sub">Kelompok Sawit Lovers</div>
+      </div>
+    </div>
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="tb tb-lv"><span class="tb-l">LEVEL</span><span class="tb-v" id="tbLv">1</span></div>
+      <div class="tb"><span class="tb-l">⭐ SKOR</span><span class="tb-v" id="tbSc">0</span></div>
+      <div class="tb"><span class="tb-l">🏅 HIGH</span><span class="tb-v" id="tbHi">0</span></div>
+      <div class="tb"><span class="tb-l">📏 JARAKMU</span><span class="tb-v" id="tbPd">—</span></div>
+      <div class="tb"><span class="tb-l">✅ OPTIMAL</span><span class="tb-v" id="tbOp">—</span></div>
+      <div class="tb" id="timerBox" style="display:none;">
+        <span class="tb-l">⏱ WAKTU</span><span class="tb-v" id="tbTm">—</span>
+        <div class="tbar-bg"><div class="tbar-fill" id="tbarF" style="width:100%"></div></div>
+      </div>
+    </div>
+
+    <!-- Layout -->
+    <div class="game-layout">
+      <!-- Left: canvas + controls -->
+      <div>
+        <div class="panel" style="padding:10px;">
+          <span class="ptitle" id="mapTitle">🗺️ PETA LEVEL 1</span>
+          <span id="soundToggle" onclick="toggleMute()" style="float:right;cursor:pointer;font-size:14px;margin-bottom:4px;" title="Suara">🔊</span>
+          <div class="canvas-wrap" style="position:relative;">
+            <canvas id="gameCanvas"></canvas>
+            <div id="comboPopup"></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-solve" onclick="runDijkstra()" title="Jalankan Dijkstra otomatis">⚡ DIJKSTRA</button>
+            <button class="btn btn-step"  onclick="stepDijkstra()" title="Langkah per langkah">👣 STEP</button>
+            <button class="btn btn-reset" onclick="resetGame()" title="Ulangi level">🔄 RESET</button>
+            <button class="btn btn-lvl"   onclick="goLevelSelect()" title="Kembali ke pilih level">📋 LEVEL</button>
+          </div>
+          <div class="msg" id="msgBox">Pilih jalur dari <b>KOST</b> ke <b>KAMPUS</b>! Klik node yang terhubung secara berurutan.</div>
+        </div>
+      </div>
+
+      <!-- Right: info column -->
+      <div class="info-col">
+        <div class="panel" style="padding:10px;">
+          <span class="ptitle">🔑 LEGENDA</span>
+          <div class="lgd">
+            <div class="li"><div class="ld" style="background:#22c55e;"></div>Start (KOST)</div>
+            <div class="li"><div class="ld" style="background:#ef4444;"></div>Goal (KAMPUS)</div>
+            <div class="li"><div class="ld" style="background:#3b82f6;"></div>Node biasa</div>
+            <div class="li"><div class="ld" style="background:#f97316;"></div>Posisi kamu</div>
+            <div class="li"><div class="ld" style="background:#a855f7;"></div>Rute Dijkstra</div>
+            <div class="li"><div class="ld" style="background:#fde047;"></div>Sudah dikunjungi</div>
+            <div class="li"><div class="ld" style="background:#ec4899;"></div>Rute pilihanmu</div>
+          </div>
+        </div>
+        <div class="panel" style="padding:10px;">
+          <span class="ptitle">📝 LOG</span>
+          <div class="loglist" id="logList"><div class="logitem">— Mulai bermain —</div></div>
+        </div>
+        <div class="panel" style="padding:10px;">
+          <span class="ptitle">📏 TABEL JARAK</span>
+          <table class="dtable">
+            <thead><tr><th>Node</th><th>Jarak</th><th>✓</th></tr></thead>
+            <tbody id="dtBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ OVERLAY ════════ -->
+<div class="overlay" id="overlay">
+  <div class="win-box">
+    <button class="close-btn" onclick="hideOverlayTemp()" title="Tutup untuk lihat peta">✕</button>
+    <div class="wt" id="wt">🏆 SELESAI!</div>
+    <div class="wstars" id="wstars">⭐⭐⭐</div>
+    <div class="ws" id="ws"></div>
+    <div class="scbk" id="scbk"></div>
+    <div class="wsc" id="wsc"></div>
+    <div class="btn-row" style="justify-content:center;margin-top:14px;gap:8px;">
+      <button class="btn btn-solve" style="flex:unset;padding:9px 14px;" onclick="nextLevel()">➡ NEXT</button>
+      <button class="btn btn-reset" style="flex:unset;padding:9px 14px;" onclick="closeOverlay()">🔄 ULANG</button>
+      <button class="btn btn-lvl"   style="flex:unset;padding:9px 14px;" onclick="goLevelSelect()">📋 LEVEL</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
